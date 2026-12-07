@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mandarin Path</title>
+<meta name="description" content="Mandarin Path – study Developing Chinese I by topic: flashcards, handwriting, stroke order, audio and quizzes.">
+<meta name="theme-color" content="#c8312b">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mandarin Path">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading"><div><div class="seal">汉</div>Loading vocabulary…</div></div>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <div class="seal">汉</div>
+      <div><h1>Mandarin Path</h1><small>汉语之路 · Developing Chinese I</small></div>
+      <div class="chips"><span class="chip" id="chStreak">🔥 0</span><span class="chip" id="chLvl">Lv 1</span></div>
+    </div>
+    <div class="pbar">
+      <div class="lab"><span>Words learned</span><span><b id="pbCount">0</b> / <span id="pbTotal">0</span> · <span id="pbPct">0%</span></span></div>
+      <div class="track"><i class="m" id="pbM" style="width:0"></i><i class="l" id="pbL" style="width:0"></i></div>
+      <div class="legend"><span style="--c:#c9a227">Mastered</span><span style="--c:#fff">Learned</span><span style="--c:rgba(0,0,0,.35)">New</span></div>
+    </div>
+  </header>
+
+  <main id="views">
+    <section class="view" id="v-learn"></section>
+    <section class="view" id="v-dict" hidden></section>
+    <section class="view" id="v-add" hidden></section>
+    <section class="view" id="v-me" hidden></section>
+  </main>
+
+  <nav id="tabs">
+    <button data-tab="learn" class="on"><span class="z">学</span><small>Learn</small></button>
+    <button data-tab="dict"><span class="z">典</span><small>Words</small></button>
+    <button data-tab="add"><span class="z">加</span><small>Add</small></button>
+    <button data-tab="me"><span class="z">我</span><small>Me</small></button>
+  </nav>
+</div>
+
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="session" hidden></div>
+<div id="toast"></div>
+<div id="updateBar" hidden><span>A new version is ready.</span><button id="updBtn">Refresh</button></div>
+<canvas id="confetti" hidden></canvas>
+<script src="app.js"></script>
+</body>
+</html>
