@@ -1,7 +1,7 @@
 /* Mandarin Path – service worker
    - App files + vocab.json: network first (always fresh when online), cache fallback (works offline).
    - jsDelivr (Hanzi Writer library + stroke data): cache first, so strokes work offline once seen. */
-const VER = 'mp-1.1.0';
+const VER = 'mp-1.2.0';
 const EXT = 'mp-ext-1';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'data/vocab.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
@@ -14,6 +14,30 @@ self.addEventListener('activate', e => {
     .then(keys => Promise.all(keys.filter(k => k.startsWith('mp-') && k !== VER && k !== EXT).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Mandarin Path', {
+    body: data.body || 'It is time for your daily Chinese session. 加油！',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: data.tag || 'mandarin-path-daily-reminder',
+    renotify: false,
+    data: { url: data.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const client of list) {
+      if ('focus' in client) { client.navigate(target); return client.focus(); }
+    }
+    return clients.openWindow ? clients.openWindow(target) : undefined;
+  }));
+});
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
