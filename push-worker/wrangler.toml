@@ -5,7 +5,7 @@ workers_dev = true
 
 [[kv_namespaces]]
 binding = "SUBSCRIPTIONS"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "431e56ff69a34b16b0c693cea947b61e"
 
 [triggers]
 crons = ["* * * * *"]
