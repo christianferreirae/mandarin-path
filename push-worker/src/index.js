@@ -33,17 +33,26 @@ async function encryptPayload(sub,payload){
   return concat(head,cipher);
 }
 const b64json=o=>b64url(utf8(JSON.stringify(o)));
-async function vapidToken(endpoint,env){
-  const input=b64json({typ:"JWT",alg:"ES256"})+"."+b64json({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+43200,sub:env.VAPID_SUBJECT||"mailto:mandarin-path@example.org"});
-  const jwk=typeof env.VAPID_PRIVATE_JWK==="string"?JSON.parse(env.VAPID_PRIVATE_JWK):env.VAPID_PRIVATE_JWK;
-  const key=await crypto.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+async function getVapidKeys(env){
+  const saved=await env.SUBSCRIPTIONS.get("config:vapid");
+  if(saved)return JSON.parse(saved);
+  const pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  const publicKey=b64url(new Uint8Array(await crypto.subtle.exportKey("raw",pair.publicKey)));
+  const privateJwk=await crypto.subtle.exportKey("jwk",pair.privateKey);
+  const keys={publicKey,privateJwk};
+  await env.SUBSCRIPTIONS.put("config:vapid",JSON.stringify(keys));
+  return keys;
+}
+async function vapidToken(endpoint,keys){
+  const input=b64json({typ:"JWT",alg:"ES256"})+"."+b64json({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+43200,sub:"mailto:mandarin-path@example.org"});
+  const key=await crypto.subtle.importKey("jwk",keys.privateJwk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   const sig=new Uint8Array(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,utf8(input)));
   return input+"."+b64url(sig);
 }
 async function sendPush(sub,env,payload){
-  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_JWK)throw new Error("VAPID keys are not configured.");
-  const token=await vapidToken(sub.endpoint,env),body=await encryptPayload(sub,payload);
-  const res=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+token+", k="+env.VAPID_PUBLIC_KEY,"Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm","TTL":"3600","Urgency":"normal","Topic":"mp-daily"},body});
+  const keys=await getVapidKeys(env);
+  const token=await vapidToken(sub.endpoint,keys),body=await encryptPayload(sub,payload);
+  const res=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+token+", k="+keys.publicKey,"Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm","TTL":"3600","Urgency":"normal","Topic":"mp-daily"},body});
   if(res.status===404||res.status===410)return false;
   if(!res.ok)throw new Error("Push service returned HTTP "+res.status);
   return true;
@@ -54,7 +63,7 @@ async function handle(request,env){
   if(request.method==="OPTIONS"){if(!origin)return new Response(null,{status:403});return new Response(null,{status:204,headers:cors(request)});}
   if(request.method==="GET"&&u.pathname==="/api/health")return json(request,{ok:true,service:"Mandarin Path push"});
   if(request.method!=="GET"&&(!origin||!ALLOWED_ORIGINS.has(origin)))return json(request,{error:"A request from the Mandarin Path app is required."},403);
-  if(request.method==="GET"&&u.pathname==="/api/public-key"){if(!env.VAPID_PUBLIC_KEY)return json(request,{error:"VAPID key missing."},503);return json(request,{publicKey:env.VAPID_PUBLIC_KEY});}
+  if(request.method==="GET"&&u.pathname==="/api/public-key"){const keys=await getVapidKeys(env);return json(request,{publicKey:keys.publicKey});}
   if(request.method==="POST"&&u.pathname==="/api/subscribe"){
     const b=await request.json().catch(()=>null),s=b&&b.subscription;
     if(!validSubscription(s))return json(request,{error:"Invalid push subscription."},400);
