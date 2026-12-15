@@ -79,26 +79,17 @@ Las frases se segmentan automáticamente a partir del pinyin (que debe tener las
 
 ## 7. Daily push reminders (even when the app is closed)
 
-The **Me → Daily study reminder** setting uses Web Push. GitHub Pages hosts the app, while a small Cloudflare Worker stores the device subscription and sends the reminder every minute when the selected local time is reached.
+The daily Web Push service is already deployed on Cloudflare. No local installation, terminal commands, API token, or manual Cloudflare setup is required.
 
-### One-time setup
+1. Open Mandarin Path and go to **Me → Daily study reminder**.
+2. The default time is **08:00**, using the device's local time zone. Change it if needed.
+3. Tap **Enable daily reminder** and allow notifications when the browser asks.
+4. Use **Test** to confirm that notifications arrive. You can turn the reminder off from the same section.
 
-You need a free Cloudflare account and Node.js 22+ on your computer.
-
-1. If you do not already have a local copy, clone the repository first with **git clone https://github.com/christianferreirae/mandarin-path.git** and **cd mandarin-path**. Then open a terminal in the repository and run: **cd push-worker**, **npm install**, then **npx wrangler login**.
-2. Create the free KV storage namespace by running **npx wrangler kv namespace create SUBSCRIPTIONS**. Copy the returned namespace ID into the id field in push-worker/wrangler.toml.
-3. Generate your Web Push keys with **npm run generate-keys**. Keep the private key secret. Add the generated values as Worker secrets by running **npx wrangler secret put VAPID_PUBLIC_KEY**, **npx wrangler secret put VAPID_PRIVATE_KEY**, and **npx wrangler secret put VAPID_SUBJECT**. For VAPID_SUBJECT, use a contact URI such as mailto:your-email@example.com.
-4. Generate a private API token with **node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"**. Copy the output, run **npx wrangler secret put PUSH_API_TOKEN**, and paste the same value. Do not publish this token or the VAPID private key.
-5. Deploy the Worker with **npm run deploy**. Copy the workers.dev URL printed by Wrangler.
-6. Open Mandarin Path → **Me → Daily study reminder**. Paste the Worker URL and API token, choose **09:00**, and tap **Enable daily reminder**. Allow notifications when the browser asks.
-
-The reminder is scheduled for every day in the device's current time zone. If you travel to another time zone, open the app and save the reminder settings again so the Worker receives the new time zone.
+The Worker checks subscriptions every minute and sends one reminder per day at the saved local time. If you travel to another time zone, open the app and save the reminder settings again.
 
 ### Device notes
 
 - **iPhone/iPad:** iOS/iPadOS 16.4 or later; add the website to the Home Screen and open the installed app before enabling notifications. iOS does not deliver web push to an ordinary Safari tab.
 - **Android/desktop:** use a browser that supports Web Push and allow notifications.
 - Notifications require an internet connection on the device when the push arrives. The app itself does not need to be open.
-- To change the allowed website origin (for example, if you later use a custom domain), update ALLOWED_ORIGINS in push-worker/src/index.js and redeploy.
-- The API token is stored locally in this browser's app storage. It is not included in the Mandarin Path progress backup.
-
