@@ -1,0 +1,16 @@
+{
+  "name": "mandarin-path-push-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "generate-keys": "node generate-vapid-keys.mjs"
+  },
+  "dependencies": {
+    "@mmmike/web-push": "^1.5.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
