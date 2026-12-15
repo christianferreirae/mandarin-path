@@ -85,7 +85,7 @@ The **Me → Daily study reminder** setting uses Web Push. GitHub Pages hosts th
 
 You need a free Cloudflare account and Node.js 22+ on your computer.
 
-1. Open a terminal in this repository and run: **cd push-worker**, **npm install**, then **npx wrangler login**.
+1. If you do not already have a local copy, clone the repository first with **git clone https://github.com/christianferreirae/mandarin-path.git** and **cd mandarin-path**. Then open a terminal in the repository and run: **cd push-worker**, **npm install**, then **npx wrangler login**.
 2. Create the free KV storage namespace by running **npx wrangler kv namespace create SUBSCRIPTIONS**. Copy the returned namespace ID into the id field in push-worker/wrangler.toml.
 3. Generate your Web Push keys with **npm run generate-keys**. Keep the private key secret. Add the generated values as Worker secrets by running **npx wrangler secret put VAPID_PUBLIC_KEY**, **npx wrangler secret put VAPID_PRIVATE_KEY**, and **npx wrangler secret put VAPID_SUBJECT**. For VAPID_SUBJECT, use a contact URI such as mailto:your-email@example.com.
 4. Generate a private API token with **node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"**. Copy the output, run **npx wrangler secret put PUSH_API_TOKEN**, and paste the same value. Do not publish this token or the VAPID private key.
