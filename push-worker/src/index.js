@@ -2,8 +2,8 @@ import { isPushServiceEndpoint, sendPushNotification } from "@mmmike/web-push/se
 
 const ALLOWED_ORIGINS = new Set([
   "https://christianferreirae.github.io",
-  "http://localhost:8788",
-  "http://127.0.0.1:8788"
+  "http://localhost:8787",
+  "http://127.0.0.1:8787"
 ]);
 const APP_URL = "https://christianferreirae.github.io/mandarin-path/";
 const DAY_INDEX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -132,7 +132,7 @@ async function sendDueReminders(env) {
       try {
         const delivered = await send(record.subscription, env, {
           title: "Mandarin Path · Daily study",
-          body: "It’s 9:00 a.m. Time for your Chinese session. 加油！",
+          body: "It’s time for your Chinese session. 加油！",
           url: APP_URL, tag: "mp-daily-study"
         });
         if (delivered) {
