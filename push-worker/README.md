@@ -1,13 +1,12 @@
 # Mandarin Path push worker
 
-This Cloudflare Worker sends daily Web Push reminders for the static GitHub Pages app.
+Cloudflare Worker for daily Web Push reminders from the Mandarin Path PWA.
 
-See the root README, section "Daily push reminders", for the complete setup:
+- Worker name: `mandarin-path-push`
+- Public endpoint: `https://mandarin-path-push.mandarin-path.workers.dev`
+- Subscription storage: the `SUBSCRIPTIONS` KV namespace.
+- Schedule: every minute; each subscription is checked against its own local time and time zone.
+- VAPID keys are generated automatically on first use and retained privately in KV. The public key is returned by `GET /api/public-key`.
+- Allowed browser origin: `https://christianferreirae.github.io`.
 
-1. Run npm install.
-2. Create a KV namespace and replace the placeholder ID in wrangler.toml.
-3. Generate VAPID keys with npm run generate-keys.
-4. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, and PUSH_API_TOKEN with wrangler secrets.
-5. Deploy with npm run deploy.
-
-The Worker checks subscriptions once per minute and sends only when each subscriber's local time matches their saved reminder time. The app defaults to every day at 09:00.
+For normal use, there is nothing to deploy manually. Enable or manage the reminder from **Mandarin Path → Me → Daily study reminder**.
