@@ -531,7 +531,7 @@ async function disableDailyReminder() {
     const config = loadReminderConfig();
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
-    if (subscription && config.apiUrl && config.apiToken) {
+    if (subscription && config.apiUrl) {
       await reminderApi('/api/subscribe', config, { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) });
       await subscription.unsubscribe();
     } else if (subscription) { await subscription.unsubscribe(); }
