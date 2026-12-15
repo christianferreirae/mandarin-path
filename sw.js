@@ -1,7 +1,7 @@
 /* Mandarin Path – service worker
    - App files + vocab.json: network first (always fresh when online), cache fallback (works offline).
    - jsDelivr (Hanzi Writer library + stroke data): cache first, so strokes work offline once seen. */
-const VER = 'mp-1.2.0';
+const VER = 'mp-1.2.1';
 const EXT = 'mp-ext-1';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'data/vocab.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
