@@ -454,7 +454,7 @@ function loadReminderConfig() {
   const defaults = { apiUrl: PUSH_API_URL, time: '08:00', enabled: false, timeZone: '' };
   try {
     const config = Object.assign({}, defaults, JSON.parse(localStorage.getItem(K_REMINDER) || '{}'));
-    if (!config.apiUrl) config.apiUrl = PUSH_API_URL;
+    config.apiUrl = PUSH_API_URL;
     if (config.time === '09:00') config.time = '08:00';
     return config;
   } catch (e) { return defaults; }
