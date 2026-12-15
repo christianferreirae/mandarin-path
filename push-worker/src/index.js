@@ -124,8 +124,8 @@ async function sendDueReminders(env) {
         hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23"
       }).formatToParts(new Date());
       const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-      const localDate = \`\${values.year}-\${values.month}-\${values.day}\`;
-      const localTime = \`\${values.hour}:\${values.minute}\`;
+      const localDate = `${values.year}-${values.month}-${values.day}`;
+      const localTime = `${values.hour}:${values.minute}`;
       const weekday = DAY_INDEX[values.weekday];
       const days = Array.isArray(record.days) ? record.days : [0,1,2,3,4,5,6];
       if (localTime !== record.time || !days.includes(weekday) || record.lastSentDate === localDate) continue;
