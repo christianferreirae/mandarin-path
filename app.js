@@ -4,11 +4,12 @@
    Mandarin Path – app logic
    Data lives in data/vocab.json (edit that file to add vocabulary).
    ===================================================================== */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const HW_LIB = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3/dist/hanzi-writer.min.js';
 const HW_DATA = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
 const PY_LIB = 'https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js';
 const K_STATE = 'mp_state_v1', K_CUSTOM = 'mp_custom_v1', K_DATA = 'mp_data_cache_v1', K_REMINDER = 'mp_push_reminder_v1';
+const PUSH_API_URL = 'https://mandarin-path-push.mandarin-path.workers.dev';
 const INTERVALS = [0, 1, 2, 4, 8, 16, 32, 64];            // days per Leitner box
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -450,9 +451,13 @@ async function downloadStrokes() {
 
 /* ------------------------------ PUSH REMINDERS ------------------------------ */
 function loadReminderConfig() {
-  const defaults = { apiUrl: '', apiToken: '', time: '09:00', enabled: false, timeZone: '' };
-  try { return Object.assign(defaults, JSON.parse(localStorage.getItem(K_REMINDER) || '{}')); }
-  catch (e) { return defaults; }
+  const defaults = { apiUrl: PUSH_API_URL, time: '08:00', enabled: false, timeZone: '' };
+  try {
+    const config = Object.assign({}, defaults, JSON.parse(localStorage.getItem(K_REMINDER) || '{}'));
+    if (!config.apiUrl) config.apiUrl = PUSH_API_URL;
+    if (!config.enabled && config.time === '09:00') config.time = '08:00';
+    return config;
+  } catch (e) { return defaults; }
 }
 function saveReminderConfig(config) {
   try { localStorage.setItem(K_REMINDER, JSON.stringify(config)); } catch (e) { }
@@ -470,21 +475,19 @@ function sameBytes(a, b) {
 }
 function reminderApiConfig() {
   const saved = loadReminderConfig();
-  const urlInput = $('#reminderApiUrl'), tokenInput = $('#reminderApiToken');
-  const rawUrl = urlInput && urlInput.value.trim() ? urlInput.value.trim() : saved.apiUrl;
-  const rawToken = tokenInput && tokenInput.value.trim() ? tokenInput.value.trim() : saved.apiToken;
-  if (!rawUrl) throw new Error('Enter your Cloudflare Worker URL first.');
+  const urlInput = $('#reminderApiUrl');
+  const rawUrl = urlInput && urlInput.value.trim() ? urlInput.value.trim() : (saved.apiUrl || PUSH_API_URL);
+  if (!rawUrl) throw new Error('The push service URL is missing.');
   let apiUrl;
   try { apiUrl = new URL(rawUrl).origin; } catch (e) { throw new Error('The Worker URL is not valid.'); }
   if (!apiUrl.startsWith('https://') && !apiUrl.startsWith('http://localhost')) throw new Error('The Worker URL must use HTTPS.');
-  if (!rawToken) throw new Error('Enter your push access token first.');
   const timeInput = $('#reminderTime'), time = timeInput ? timeInput.value : saved.time;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) throw new Error('Choose a valid reminder time.');
-  return Object.assign({}, saved, { apiUrl, apiToken: rawToken, time });
+  return Object.assign({}, saved, { apiUrl, time });
 }
 async function reminderApi(path, config, options) {
   const res = await fetch(config.apiUrl + path, Object.assign({}, options || {}, {
-    headers: Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.apiToken }, (options || {}).headers || {})
+    headers: Object.assign({ 'Content-Type': 'application/json' }, (options || {}).headers || {})
   }));
   let data = {};
   try { data = await res.json(); } catch (e) { }
@@ -576,13 +579,12 @@ function renderMe() {
     '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="testvoice">🔊 Test Chinese voice</button></div></div>' +
     '<h2>Daily study reminder</h2><div class="card">' +
     '<div class="kv"><span>Status</span><span>' + (rem.enabled ? 'Enabled · ' + esc(rem.time) : 'Off') + '</span></div>' +
-    '<label class="field" for="reminderTime">Reminder time (your local time)</label><input class="inp" id="reminderTime" type="time" value="' + esc(rem.time || '09:00') + '">' +
-    '<label class="field" for="reminderApiUrl">Cloudflare Worker URL</label><input class="inp" id="reminderApiUrl" type="url" inputmode="url" placeholder="https://mandarin-path-push.YOUR-SUBDOMAIN.workers.dev" value="' + esc(rem.apiUrl || '') + '">' +
-    '<label class="field" for="reminderApiToken">Push access token</label><input class="inp" id="reminderApiToken" type="password" autocomplete="off" placeholder="' + (rem.apiToken ? 'Saved on this device — leave blank to keep it' : 'Paste the token you created for the Worker') + '">' +
+    '<label class="field" for="reminderTime">Reminder time (your local time)</label><input class="inp" id="reminderTime" type="time" value="' + esc(rem.time || '08:00') + '">' +
+    '<p class="note" style="margin:8px 0">Connected automatically to the Mandarin Path push service.</p>' +
     '<p class="note" style="margin:8px 0">Sends a notification every day, even when the app is closed. Time zone: ' + esc(rem.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'local') + '. On iPhone, install Mandarin Path to the Home Screen first (iOS 16.4+).</p>' +
     '<div class="row wrap" style="margin-top:10px"><button class="btn primary grow" data-act="enableReminder">' + (rem.enabled ? 'Save reminder settings' : 'Enable daily reminder') + '</button>' +
     (rem.enabled ? '<button class="btn sm" data-act="testReminder">Test</button><button class="btn sm bad" data-act="disableReminder">Turn off</button>' : '') + '</div>' +
-    '<p class="note" style="margin:10px 0 0">One-time setup is required for the free Cloudflare push service. Follow the Daily push reminders section in the GitHub README.</p></div>' +
+    '<p class="note" style="margin:10px 0 0">Choose your local time and enable notifications. The reminder runs every day, even when the app is closed.</p></div>' +
     '<h2>Backup</h2><div class="card"><p class="note" style="margin:0 0 10px">Your progress is stored on this device. Make a backup before changing phones or clearing browser data.</p>' +
     '<div class="row wrap"><button class="btn sm grow" data-act="bkdl">Download backup</button><button class="btn sm grow" data-act="bkcopy">Copy as text</button></div>' +
     '<textarea class="inp" id="bktxt" placeholder="Paste a backup here to restore it…" style="margin-top:10px;min-height:70px" spellcheck="false"></textarea>' +
